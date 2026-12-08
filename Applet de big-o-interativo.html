@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Big-O Interativo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121820; --panel2:#0e141b; --border:#232c37;
+  --text:#e8edf2; --muted:#8793a1; --accent:#22c55e; --warn:#f59e0b;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f3f5f8; --panel:#ffffff; --panel2:#f7f9fb; --border:#dde3ea;
+    --text:#1b2430; --muted:#5b6673; --warn:#b45309;
+    color-scheme: light;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0f14; --panel:#121820; --panel2:#0e141b; --border:#232c37; --text:#e8edf2; --muted:#8793a1;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  min-height:100vh;
+}
+header{
+  padding:16px 20px 12px; border-bottom:1px solid var(--border);
+  background:var(--panel2); position:sticky; top:0; z-index:5;
+}
+header h1{margin:0; font-size:1.25rem;}
+header p{margin:4px 0 0; color:var(--muted); font-size:.85rem;}
+.layout{display:flex; max-width:1150px; margin:0 auto;}
+nav{
+  flex:0 0 230px; border-right:1px solid var(--border); padding:14px 8px;
+  position:sticky; top:74px; align-self:flex-start; max-height:calc(100vh - 90px); overflow:auto;
+}
+nav a{
+  display:flex; align-items:center; gap:8px; width:100%;
+  color:var(--text); text-decoration:none; padding:9px 10px; border-radius:8px;
+  font-size:.85rem; margin-bottom:2px;
+}
+nav a:hover{background:var(--panel);}
+nav a.active{background:var(--panel); font-weight:600; outline:1px solid var(--border);}
+nav .dot{width:9px; height:9px; border-radius:50%; flex:0 0 auto;}
+nav .og{color:var(--muted); font-size:.72rem; margin-left:auto; white-space:nowrap;}
+nav .sep{height:1px; background:var(--border); margin:8px 4px;}
+main{flex:1; padding:20px; min-width:0;}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px;}
+.badgebar{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+.badge{font-weight:800; font-size:1.3rem; padding:6px 14px; border-radius:10px; color:#06110a;}
+.card h2{margin:0; font-size:1.3rem;}
+.card h3{margin:0 0 8px; font-size:1rem;}
+.sub{color:var(--muted); font-size:.85rem; margin-top:2px;}
+.desc{margin:14px 0; line-height:1.55;}
+pre{
+  background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+  padding:12px 14px; overflow-x:auto; font-size:.85rem; margin:10px 0; white-space:pre;
+  font-family:ui-monospace,Consolas,monospace;
+}
+.controls{display:flex; align-items:center; gap:10px; margin:12px 0 4px; flex-wrap:wrap;}
+.controls label{font-size:.85rem; color:var(--muted);}
+input[type=range]{flex:1; min-width:140px;}
+.opsnum{font-weight:700; font-size:1.05rem;}
+.btn{
+  background:var(--panel2); color:var(--text); border:1px solid var(--border);
+  border-radius:8px; padding:8px 14px; cursor:pointer; font-size:.88rem; font-weight:600;
+}
+.btn:hover{border-color:var(--muted);}
+.btn.primary{color:#06110a; border-color:transparent;}
+select, input[type=text]{
+  background:var(--panel2); color:var(--text); border:1px solid var(--border);
+  border-radius:8px; padding:8px 10px; font-size:.9rem;
+}
+input[type=text]{flex:1; min-width:180px; font-family:ui-monospace,Consolas,monospace;}
+.viz{
+  margin-top:12px; padding:16px; background:var(--panel2); border:1px solid var(--border);
+  border-radius:10px; overflow-x:auto; min-height:90px;
+}
+.gridwrap{display:flex; flex-wrap:wrap; gap:3px;}
+.cell{width:14px; height:14px; border-radius:3px; background:var(--border); flex:0 0 auto;}
+.cell.on{background:var(--c,var(--accent));}
+.sqrow{display:flex; gap:3px;}
+.chain{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.chainbox{min-width:34px; padding:6px 8px; text-align:center; border-radius:8px; background:var(--border); color:var(--text); font-size:.8rem; font-weight:600;}
+.chainop{color:var(--muted);}
+.level{margin-bottom:6px;}
+.levellabel{font-size:.72rem; color:var(--muted); margin-bottom:3px;}
+.levelbar{display:flex; gap:2px; height:16px;}
+.seg{flex:1; border-radius:3px;}
+.treerow{display:flex; justify-content:center; gap:4px; margin-bottom:6px;}
+.treerow .dot{width:10px; height:10px; border-radius:50%;}
+.note{font-size:.8rem; color:var(--muted); margin-top:8px;}
+.capnote{font-size:.72rem; color:var(--muted); margin-top:6px;}
+canvas{width:100%; height:260px; display:block; background:var(--panel2); border:1px solid var(--border); border-radius:10px; margin-top:12px;}
+.chartopts{display:flex; gap:16px; align-items:center; margin-top:8px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;}
+.howto{
+  background:var(--panel2); border:1px dashed var(--border); border-radius:10px;
+  padding:12px 14px; font-size:.88rem; line-height:1.55; margin-bottom:12px;
+}
+.howto b{color:var(--text);}
+.howto code{background:var(--border); padding:1px 6px; border-radius:5px; font-family:ui-monospace,Consolas,monospace;}
+.err{color:var(--warn); font-size:.82rem; margin-top:8px; min-height:1em;}
+.tablewrap{overflow-x:auto; margin-top:10px;}
+table{border-collapse:collapse; width:100%; font-size:.85rem;}
+th,td{border-bottom:1px solid var(--border); padding:9px 10px; text-align:left; vertical-align:top;}
+th{color:var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap;}
+td pre{margin:0; padding:8px 10px; font-size:.78rem;}
+td a{color:inherit; text-decoration:none; font-weight:700;}
+td a:hover{text-decoration:underline;}
+.pill{display:inline-block; padding:3px 10px; border-radius:8px; color:#06110a; font-weight:800; white-space:nowrap;}
+.eq{
+  background:var(--panel2); border:1px solid var(--border); border-left:4px solid var(--c,var(--accent));
+  border-radius:10px; padding:14px 16px; margin:10px 0; font-family:Cambria,'Times New Roman',serif;
+  font-size:1.15rem; font-style:italic; line-height:1.7; overflow-x:auto;
+}
+.eq sub,.eq sup{font-size:.7em;}
+.eqsub{font-family:Cambria,'Times New Roman',serif; font-size:1.05rem; margin-top:8px;}
+.eqsub b{font-style:normal;}
+.eqcell{font-family:Cambria,'Times New Roman',serif; font-size:.95rem; font-style:italic; white-space:nowrap;}
+footer{text-align:center; color:var(--muted); font-size:.75rem; padding:24px 10px 30px;}
+@media (max-width:760px){
+  .layout{flex-direction:column;}
+  nav{position:static; max-height:none; display:flex; overflow-x:auto; gap:4px; border-right:none; border-bottom:1px solid var(--border); flex:0 0 auto; padding:8px;}
+  nav a{white-space:nowrap; width:auto;}
+  nav .sep{display:none;}
+  main{padding:14px;}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Big-O Interativo</h1>
+  <p>Escolha uma grandeza no menu, aperte Play e veja a quantidade de operações crescer em tempo real</p>
+</header>
+<div class="layout">
+  <nav id="nav" aria-label="Grandezas de Big-O"></nav>
+  <main id="main"></main>
+</div>
+<footer>Aplicativo didático sobre complexidade de tempo (notação Big-O)</footer>
+
+<script>
+const patterns = [
+ {id:"o1-hash-lookup", name:"Hash Lookup", bigO:"O(1)", color:"#22c55e",
+  code:"valor = mapa.get(chave)",
+  desc:"Acesso direto por chave: o computador vai direto ao endereço certo. Não importa se há 10 ou 10 milhões de itens, o tempo é sempre o mesmo.",
+  note:"um único acesso, qualquer n", type:"single-hit", max:60, tmax:1e6,
+  example:"10, 1000, 1000000",
+  apps:"Dicionários/mapas, caches, acesso a posição de um vetor, tabelas hash."},
+ {id:"o2-halving-loop", name:"Halving Loop", bigO:"O(log n)", color:"#2dd4bf",
+  code:"enquanto (n > 1):\n    n = n / 2",
+  desc:"A cada passo o problema é cortado pela metade. Por isso, mesmo para n enorme, poucos passos resolvem (ex.: 1 milhão vira 1 em só 20 passos).",
+  note:"divide pela metade a cada passo", type:"halving", max:100000, tmax:1e9,
+  example:"8, 1024, 1000000",
+  apps:"Busca binária, árvores balanceadas, índices de banco de dados."},
+ {id:"o3-single-loop", name:"Single Loop", bigO:"O(n)", color:"#60a5fa",
+  code:"para i de 0 até n:\n    soma += a[i]",
+  desc:"Um laço simples visita cada elemento exatamente uma vez. O tempo cresce na mesma proporção que os dados.",
+  note:"toca cada elemento uma vez", type:"grid-full", max:60, tmax:1e6,
+  example:"5, 20, 60",
+  apps:"Busca linear, somar/contar itens de uma lista, ler um arquivo linha a linha."},
+ {id:"o4-sequential-loops", name:"Sequential Loops", bigO:"O(n + m)", color:"#38bdf8",
+  code:"para i de 0 até n: {...}\npara j de 0 até m: {...}",
+  desc:"Dois laços independentes, um depois do outro. O custo total é a soma dos dois — nunca o produto.",
+  note:"uma passada em cada conjunto", type:"grid-two", max:40, tmax:1e6,
+  example:"5/3, 10/20, 30/30",
+  special:"Neste item você pode informar dois tamanhos no formato <code>n/m</code> (ex.: <code>5/3</code> = n 5 e m 3). Se digitar só um número, o applet usa m = n.",
+  apps:"Processar duas listas separadas, carregar duas tabelas (ETL), validar dois conjuntos de dados."},
+ {id:"o5-loop-binary-search", name:"Loop + Binary Search", bigO:"O(n log n)", color:"#a78bfa",
+  code:"para i de 0 até n:\n    buscaBinaria(a, x)",
+  desc:"Para cada um dos n elementos do laço externo, é feita uma busca binária que custa log n. O total multiplica os dois custos.",
+  note:"n × custo log n por item", type:"grid-binsearch", max:40, tmax:1e6,
+  example:"8, 16, 32",
+  apps:"Cruzar duas listas (join) usando uma delas ordenada, verificar se cada item existe numa lista ordenada."},
+ {id:"o6-divide-conquer", name:"Divide & Conquer", bigO:"O(n log n)", color:"#c084fc",
+  code:"T(n) = 2·T(n/2) + n",
+  desc:"A cada nível da recursão, o trabalho somado continua sendo n (os pedaços ficam menores, mas há mais deles). Como existem log n níveis, o total é n log n.",
+  note:"log n níveis, cada um totalizando n", type:"tree-dc", max:100000, tmax:1e6,
+  example:"8, 64, 1024",
+  apps:"Merge sort, quicksort (caso médio), heapsort, transformada rápida de Fourier (FFT)."},
+ {id:"o7-nested-loop", name:"Nested Loop", bigO:"O(n²)", color:"#fb923c",
+  code:"para i de 0 até n:\n  para j de 0 até n:\n    ...",
+  desc:"Um laço dentro do outro: todo par (i, j) é visitado. Dobrar n multiplica o trabalho por 4.",
+  note:"todos os pares: n × n", type:"grid-square", max:16, tmax:1000,
+  example:"3, 6, 12",
+  apps:"Comparar todos os pares, bubble sort, multiplicar matrizes de forma simples, colisões ingênuas em jogos."},
+ {id:"o8-triangular-loop", name:"Triangular Loop", bigO:"O(n²)", color:"#f97316",
+  code:"para i de 0 até n:\n  para j de 0 até i:\n    ...",
+  desc:"Mesmo formato do laço aninhado, mas o laço interno encolhe a cada volta — só metade da grade é percorrida. Continua sendo O(n²), só que com metade das operações.",
+  note:"metade da grade: n(n-1)/2", type:"grid-triangle", max:16, tmax:1000,
+  example:"3, 6, 12",
+  apps:"Selection sort, insertion sort, achar duplicatas comparando cada par uma única vez."},
+ {id:"o9-branching-recursion", name:"Branching Recursion", bigO:"O(2ⁿ)", color:"#f87171",
+  code:"T(n) = T(n-1) + T(n-2)",
+  desc:"Cada chamada dispara duas novas chamadas. O número de nós dobra a cada nível — cresce explosivamente mesmo para n pequenos.",
+  note:"dobra o trabalho a cada nível", type:"tree-binary", max:8, tmax:60,
+  example:"5, 10, 20",
+  apps:"Fibonacci recursivo ingênuo, gerar todos os subconjuntos, mochila por força bruta."},
+ {id:"o10-permutations", name:"Permutations", bigO:"O(n!)", color:"#ef4444",
+  code:"para cada escolha em opções:\n    permutar(resto)",
+  desc:"Cada escolha reduz em um as opções restantes. O total é o produto de todas as possibilidades — o crescimento mais rápido desta lista.",
+  note:"n × (n-1) × ... × 1", type:"chain-factorial", max:9, tmax:20,
+  example:"4, 6, 8",
+  apps:"Caixeiro-viajante por força bruta, testar todas as ordens possíveis, quebra-cabeças e senhas."}
+];
+
+/* equações: eq = definição/recorrência; closed = forma fechada; why = explicação curta */
+const EQ = {
+ "single-hit":{eq:'T(n) = c &nbsp;(constante)', closed:'c', why:'O custo não depende de n: é sempre 1 acesso. No gráfico, a linha é horizontal.'},
+ "halving":{eq:'T(n) = T(n/2) + 1 &nbsp;⇒&nbsp; T(n) = ⌈log<sub>2</sub> n⌉', closed:'⌈log<sub>2</sub> n⌉', why:'Conta quantas vezes dá para dividir n por 2 até chegar em 1.'},
+ "grid-full":{eq:'T(n) = Σ<sub>i=0</sub><sup>n−1</sup> 1 = n', closed:'n', why:'Uma operação para cada um dos n elementos.'},
+ "grid-two":{eq:'T(n, m) = n + m', closed:'n + m', why:'Soma dos dois laços. Em notação Big-O, vale O(max(n, m)), mas o total exato é n + m.'},
+ "grid-binsearch":{eq:'T(n) = Σ<sub>i=0</sub><sup>n−1</sup> log<sub>2</sub> n = n · log<sub>2</sub> n', closed:'n · log<sub>2</sub> n', why:'n repetições, cada uma custando log₂ n (a busca binária).'},
+ "tree-dc":{eq:'T(n) = 2·T(n/2) + n &nbsp;⇒&nbsp; T(n) = n · log<sub>2</sub> n', closed:'n · log<sub>2</sub> n', why:'Existem log₂ n níveis e cada nível soma n de trabalho (Teorema Mestre, caso 2).'},
+ "grid-square":{eq:'T(n) = Σ<sub>i=0</sub><sup>n−1</sup> Σ<sub>j=0</sub><sup>n−1</sup> 1 = n²', closed:'n²', why:'Todos os pares (i, j): n linhas × n colunas.'},
+ "grid-triangle":{eq:'T(n) = Σ<sub>i=0</sub><sup>n−1</sup> i = n(n − 1) / 2 = n²/2 − n/2', closed:'n(n − 1) / 2', why:'Soma de 0 até n−1 (soma de Gauss). O termo dominante é n²/2, então continua sendo O(n²).'},
+ "tree-binary":{eq:'T(n) = 2·T(n − 1), T(0) = 1 &nbsp;⇒&nbsp; T(n) = 2<sup>n</sup>', closed:'2<sup>n</sup>', why:'O applet usa 2ⁿ como estimativa. No Fibonacci real, T(n) = T(n−1) + T(n−2) + 1 ≈ 1,618ⁿ, que também é O(2ⁿ).'},
+ "chain-factorial":{eq:'T(n) = n · T(n − 1), T(1) = 1 &nbsp;⇒&nbsp; T(n) = n! = n·(n−1)·…·2·1', closed:'n!', why:'n escolhas para a primeira posição, n−1 para a segunda, e assim por diante.'}
+};
+patterns.forEach(p => Object.assign(p, EQ[p.type]));
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const nf = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:2});
+const compact = new Intl.NumberFormat('pt-BR', {notation:'compact', maximumFractionDigits:1});
+function fmt(v){
+  if(!isFinite(v)) return '∞';
+  if(Math.abs(v) >= 1e12) return v.toExponential(2).replace('e+','×10^');
+  return nf.format(v);
+}
+function fmtShort(v){
+  if(Math.abs(v) >= 1e15) return v.toExponential(0).replace('e+','e');
+  return compact.format(v);
+}
+
+function opsFor(type, n, m){
+  switch(type){
+    case "single-hit": return 1;
+    case "halving": return Math.max(1, Math.ceil(Math.log2(Math.max(2,n))));
+    case "grid-full": return n;
+    case "grid-two": return n + (m == null ? n : m);
+    case "grid-binsearch":
+    case "tree-dc": return Math.round(n * Math.max(1, Math.log2(Math.max(2,n))));
+    case "grid-square": return n*n;
+    case "grid-triangle": return n*(n-1)/2;
+    case "tree-binary": return Math.pow(2,n);
+    case "chain-factorial": { let f=1; for(let i=2;i<=Math.min(n,170);i++) f*=i; return f; }
+  }
+}
+
+/* substituição numérica da equação, ex.: "8 × log₂(8) ≈ 24" */
+function subFor(type, n, m){
+  const o = fmt(opsFor(type, n, m));
+  const N = fmt(n);
+  switch(type){
+    case "single-hit": return `T(${N}) = c = <b>${o}</b>`;
+    case "halving": return `T(${N}) = ⌈log₂ ${N}⌉ = <b>${o}</b>`;
+    case "grid-full": return `T(${N}) = <b>${o}</b>`;
+    case "grid-two": return `T(${N}, ${fmt(m == null ? n : m)}) = ${N} + ${fmt(m == null ? n : m)} = <b>${o}</b>`;
+    case "grid-binsearch":
+    case "tree-dc": return `T(${N}) = ${N} · log₂ ${N} ≈ <b>${o}</b>`;
+    case "grid-square": return `T(${N}) = ${N}² = <b>${o}</b>`;
+    case "grid-triangle": return `T(${N}) = ${N}·(${N} − 1)/2 = <b>${o}</b>`;
+    case "tree-binary": return `T(${N}) = 2<sup>${N}</sup> = <b>${o}</b>`;
+    case "chain-factorial": return `T(${N}) = ${N}! = <b>${o}</b>`;
+  }
+}
+
+/* ---------- visualizações ---------- */
+const VCAP = 240;
+function gridBoxes(count, color, hit){
+  const show = Math.min(count, VCAP);
+  let h = '<div class="gridwrap">';
+  for(let i=0;i<show;i++){
+    const on = hit == null ? true : i === hit;
+    h += `<div class="cell ${on?'on':''}" style="--c:${color}"></div>`;
+  }
+  h += '</div>';
+  if(count > show) h += `<div class="capnote">+${fmt(count-show)} elementos (exibição limitada a ${VCAP})</div>`;
+  return h;
+}
+function squareGrid(n, triangle, color){
+  const side = Math.min(n, 16);
+  let h = '';
+  for(let i=0;i<side;i++){
+    h += '<div class="sqrow">';
+    for(let j=0;j<side;j++){
+      const on = triangle ? (j < i) : true;
+      h += `<div class="cell ${on?'on':''}" style="--c:${color}"></div>`;
+    }
+    h += '</div>';
+  }
+  const cap = n > side ? `<div class="capnote">exibindo ${side}×${side} de ${fmt(n)}×${fmt(n)}</div>` : '';
+  return `<div style="display:flex;flex-direction:column;gap:3px;">${h}</div>${cap}`;
+}
+function halvingChain(n, color){
+  const vals=[n]; let v=n;
+  while(v>1 && vals.length<14){ v=Math.floor(v/2); vals.push(v); }
+  let h='<div class="chain">';
+  vals.forEach((val,i)=>{
+    h += `<div class="chainbox" style="background:${color}22;border:1px solid ${color}">${fmt(val)}</div>`;
+    if(i<vals.length-1) h += '<div class="chainop">→</div>';
+  });
+  if(v>1) h += '<div class="chainop">… → 1</div>';
+  return h + '</div>';
+}
+function factorialChain(n, color){
+  let h='<div class="chain">';
+  for(let i=n;i>=1;i--){
+    h += `<div class="chainbox" style="background:${color}22;border:1px solid ${color}">${i}</div>`;
+    if(i>1) h += '<div class="chainop">×</div>';
+  }
+  return h + '</div>';
+}
+function levelBars(n, color){
+  const total = Math.max(1, Math.ceil(Math.log2(Math.max(2,n))));
+  const levels = Math.min(total, 6);
+  let h='';
+  for(let k=0;k<levels;k++){
+    const segs = Math.pow(2,k);
+    h += `<div class="level"><div class="levellabel">nível ${k}: ${segs} pedaço(s) — soma do trabalho = n</div><div class="levelbar">`;
+    for(let s=0;s<segs;s++) h += `<div class="seg" style="background:${color}"></div>`;
+    h += `</div></div>`;
+  }
+  if(total > levels) h += `<div class="capnote">total de ${total} níveis (exibindo os ${levels} primeiros)</div>`;
+  return h;
+}
+function binaryTree(depth, color){
+  const d = Math.min(Math.max(1,depth),6);
+  let h='';
+  for(let k=0;k<d;k++){
+    h += `<div class="level"><div class="levellabel">nível ${k}: ${Math.pow(2,k)} chamada(s)</div><div class="treerow">`;
+    for(let x=0;x<Math.pow(2,k);x++) h += `<div class="dot" style="background:${color}"></div>`;
+    h += `</div></div>`;
+  }
+  if(depth > d) h += `<div class="capnote">a árvore real tem ${depth} níveis (exibindo ${d})</div>`;
+  return h;
+}
+function renderViz(p, n){
+  switch(p.type){
+    case "single-hit": {
+      const show = Math.min(n, VCAP);
+      const hit = Math.floor(show * 0.618) % show;
+      return gridBoxes(n, p.color, hit) + `<div class="note">1 acesso direto, mesmo com ${fmt(n)} itens guardados.</div>`;
+    }
+    case "halving": return halvingChain(n, p.color);
+    case "grid-full": return gridBoxes(n, p.color);
+    case "grid-two":
+      return `<div style="display:flex;gap:18px;flex-wrap:wrap;">
+        <div><div class="levellabel">conjunto n (${fmt(n)})</div>${gridBoxes(n,p.color)}</div>
+        <div><div class="levellabel">conjunto m (${fmt(n)})</div>${gridBoxes(n,p.color)}</div></div>`;
+    case "grid-binsearch":
+      return gridBoxes(n, p.color) +
+        `<div class="levellabel" style="margin-top:10px;">cada item faz uma busca binária:</div>` + halvingChain(n, p.color);
+    case "tree-dc": return levelBars(n, p.color);
+    case "grid-square": return squareGrid(n, false, p.color);
+    case "grid-triangle": return squareGrid(n, true, p.color);
+    case "tree-binary": return binaryTree(n, p.color);
+    case "chain-factorial": return factorialChain(Math.min(n,20), p.color);
+  }
+}
+
+/* ---------- estado ---------- */
+const st = {p:null, n:8, tests:[], cur:8, playing:false, inSweep:false, last:0, speed:1, logY:false, raf:0, shown:-1};
+
+function testsMax(){ return st.tests.reduce((a,t)=>Math.max(a,t.n),0); }
+function domainX(){ return Math.max(st.n, testsMax(), 2); }
+
+/* ---------- navegação ---------- */
+function buildNav(){
+  $('nav').innerHTML =
+    `<a href="#tabela" data-id="tabela"><span class="dot" style="background:#e8edf2"></span>Tabela geral</a><div class="sep"></div>` +
+    patterns.map(p => `<a href="#${p.id}" data-id="${p.id}"><span class="dot" style="background:${p.color}"></span>${p.name}<span class="og">${p.bigO}</span></a>`).join('');
+}
+function setActive(id){
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.id === id));
+}
+
+/* ---------- página de grandeza ---------- */
+function renderPattern(p){
+  stopAnim(); stopAnim2(); st2.mode = 'curves'; st2.logY = false; st2.t = 0;
+  st.p = p; st.n = Math.min(8, p.max); st.cur = st.n; st.inSweep = false; st.shown = -1; st.tests = [];
+  const extra = p.special ? `<br>${p.special}` : '';
+  $('main').innerHTML = `
+  <div class="card">
+    <div class="badgebar">
+      <span class="badge" style="background:${p.color}">${p.bigO}</span>
+      <div><h2>${p.name}</h2><div class="sub">${p.note}</div></div>
+    </div>
+    <pre>${esc(p.code)}</pre>
+    <div class="desc">${p.desc}</div>
+    <div class="note"><b>Onde aparece:</b> ${p.apps}</div>
+  </div>
+
+  <div class="card">
+    <h3>Equação matemática</h3>
+    <div class="eq" style="--c:${p.color}">${p.eq}</div>
+    <div class="note" style="margin-top:0">${p.why}</div>
+    <div class="eqsub" id="eqsub"></div>
+  </div>
+
+  <div class="card">
+    <h3>1) Animação</h3>
+    <div class="controls">
+      <button class="btn primary" id="playbtn" style="background:${p.color}">▶ Play</button>
+      <button class="btn" id="resetbtn">⟲ Reiniciar</button>
+      <label for="speed">velocidade</label>
+      <select id="speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+    <div class="controls">
+      <label for="nslider">tamanho de entrada (n)</label>
+      <input type="range" id="nslider" min="1" max="${p.max}" value="${st.n}">
+      <span id="nval" class="opsnum"></span>
+    </div>
+    <div class="note">operações estimadas: <span id="opsval" class="opsnum" style="color:${p.color}"></span></div>
+    <div class="viz" id="viz"></div>
+  </div>
+
+  <div class="card">
+    <h3>2) Gráfico em tempo real</h3>
+    <div class="note" style="margin-top:0">Mostra quantas operações são gastas conforme n cresce. Ao apertar Play, a linha é desenhada passo a passo.</div>
+    <canvas id="chart" aria-label="Gráfico de operações por tamanho de entrada"></canvas>
+    <div class="chartopts">
+      <label><input type="checkbox" id="logy"> escala logarítmica no eixo vertical (ajuda quando os números ficam gigantes)</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3) Teste seus próprios exemplos</h3>
+    <div class="howto" id="howto"></div>
+    <div class="controls">
+      <input type="text" id="testin" value="${p.example}" aria-label="Valores de n para testar" autocomplete="off">
+      <button class="btn primary" id="testbtn" style="background:${p.color}">Testar</button>
+      <button class="btn" id="exbtn">Carregar exemplo prévio</button>
+      <button class="btn" id="clrbtn">Limpar</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="tablewrap" id="results"></div>
+
+    <h3 style="margin-top:20px">Gráfico dos seus exemplos</h3>
+    <div class="note" style="margin-top:0">Cada exemplo testado ganha uma cor. Use <b>Curvas</b> para ver o traçado de cada um crescendo em tempo real, ou <b>Barras</b> para comparar os resultados finais.</div>
+    <div class="controls">
+      <button class="btn primary" id="play2" style="background:${p.color}">▶ Play</button>
+      <button class="btn" id="replay2">⟲ Reiniciar</button>
+      <label for="mode2">tipo</label>
+      <select id="mode2"><option value="curves">Curvas (traçado de cada exemplo)</option><option value="bars">Barras (comparação)</option></select>
+      <label><input type="checkbox" id="logy2"> escala logarítmica</label>
+    </div>
+    <canvas id="chart2" style="height:280px" aria-label="Gráfico dos exemplos testados"></canvas>
+  </div>`;
+
+  $('howto').innerHTML = howtoHtml(p, extra);
+  $('playbtn').addEventListener('click', togglePlay);
+  $('resetbtn').addEventListener('click', () => { stopAnim(); st.inSweep=false; st.cur=st.n; update(); });
+  $('speed').addEventListener('change', e => { st.speed = parseFloat(e.target.value); });
+  $('nslider').addEventListener('input', e => {
+    stopAnim(); st.inSweep = false;
+    st.n = parseInt(e.target.value); st.cur = st.n; update();
+  });
+  $('logy').addEventListener('change', e => { st.logY = e.target.checked; drawChart(); });
+  $('play2').addEventListener('click', togglePlay2);
+  $('replay2').addEventListener('click', () => startChart2(true));
+  $('mode2').addEventListener('change', e => { st2.mode = e.target.value; drawChart2(); });
+  $('logy2').addEventListener('change', e => { st2.logY = e.target.checked; drawChart2(); });
+  $('testbtn').addEventListener('click', runTests);
+  $('testin').addEventListener('keydown', e => { if(e.key === 'Enter') runTests(); });
+  $('exbtn').addEventListener('click', () => { $('testin').value = p.example; runTests(); });
+  $('clrbtn').addEventListener('click', () => { st.tests = []; $('err').textContent=''; stopAnim(); stopAnim2(); st.inSweep=false; st.cur=st.n; renderResults(); update(); drawChart2(); });
+  st.speed = 1; st.logY = false;
+  runTests();   // já mostra o exemplo prévio funcionando
+}
+
+function howtoHtml(p, extra){
+  const toks = parseTokens(p.example, p).items;
+  const first = toks[0], last = toks[toks.length-1];
+  const label = t => t.m != null ? `n=${fmt(t.n)} e m=${fmt(t.m)}` : `n=${fmt(t.n)}`;
+  return `<b>Como usar:</b> digite tamanhos de entrada (valores de <code>n</code>) separados por vírgula e clique em <b>Testar</b>.
+  O applet calcula quantas operações cada valor gasta e marca os pontos no gráfico.${extra ? extra : ''}<br>
+  <b>Exemplo prévio:</b> <code>${p.example}</code> → com ${label(first)} são <b>${fmt(first.ops)}</b> operações;
+  com ${label(last)} são <b>${fmt(last.ops)}</b>. Máximo aceito neste item: ${fmt(p.tmax)}.`;
+}
+
+/* ---------- testes do usuário ---------- */
+function parseTokens(text, p){
+  const items = []; const notes = [];
+  const parts = text.split(/[;,\s]+/).filter(Boolean);
+  if(parts.length > 12) notes.push('Usei apenas os 12 primeiros valores.');
+  for(const tok of parts.slice(0,12)){
+    const mt = /^(\d+)(?:\/(\d+))?$/.exec(tok.replace(/\./g,''));
+    if(!mt){ notes.push(`"${tok}" não é um número válido e foi ignorado.`); continue; }
+    let n = parseInt(mt[1]); let m = mt[2] != null ? parseInt(mt[2]) : null;
+    if(m != null && p.type !== 'grid-two'){ notes.push(`"${tok}": o formato n/m só vale em O(n + m); usei só n.`); m = null; }
+    if(n < 1){ notes.push(`"${tok}" é menor que 1 e foi ignorado.`); continue; }
+    if(n > p.tmax){ notes.push(`${fmt(n)} passou do máximo; usei ${fmt(p.tmax)}.`); n = p.tmax; }
+    if(m != null && m > p.tmax){ m = p.tmax; }
+    items.push({n, m, ops: opsFor(p.type, n, m)});
+  }
+  return {items, notes};
+}
+function runTests(){
+  const p = st.p;
+  const {items, notes} = parseTokens($('testin').value, p);
+  $('err').textContent = items.length ? notes.join(' ') : ('Nenhum valor válido. ' + notes.join(' ') + ' Tente algo como: ' + p.example);
+  if(!items.length) return;
+  st.tests = items;
+  renderResults();
+  stopAnim(); st.inSweep = false; st.cur = st.n;
+  update();
+  startChart2(true);   // gráfico dos exemplos anima automaticamente
+}
+function renderResults(){
+  const p = st.p;
+  if(!st.tests.length){ $('results').innerHTML = ''; return; }
+  let h = `<table><thead><tr><th>n${p.type==='grid-two'?' / m':''}</th><th>cálculo pela equação</th><th>operações</th><th>operações por elemento</th></tr></thead><tbody>`;
+  st.tests.forEach((t,i) => {
+    const base = p.type==='grid-two' && t.m != null ? t.n + t.m : t.n;
+    h += `<tr><td><span class="dot" style="display:inline-block;margin-right:6px;background:${PAL[i%PAL.length]}"></span>${fmt(t.n)}${t.m!=null?' / '+fmt(t.m):''}</td><td class="eqcell">${subFor(p.type,t.n,t.m)}</td><td><b style="color:${p.color}">${fmt(t.ops)}</b></td><td>${fmt(t.ops/base)}</td></tr>`;
+  });
+  $('results').innerHTML = h + '</tbody></table>';
+}
+
+/* ---------- animação ---------- */
+function stopAnim(){
+  st.playing = false;
+  if(st.raf) cancelAnimationFrame(st.raf);
+  st.raf = 0;
+  const b = $('playbtn'); if(b) b.textContent = '▶ Play';
+}
+function togglePlay(){
+  if(st.playing){ stopAnim(); return; }
+  const X = domainX();
+  if(!st.inSweep || st.cur >= X) st.cur = 1;
+  st.inSweep = true; st.playing = true; st.last = 0;
+  $('playbtn').textContent = '⏸ Pause';
+  st.raf = requestAnimationFrame(tick);
+}
+function tick(ts){
+  if(!st.playing) return;
+  if(!st.last) st.last = ts;
+  const dt = Math.min(0.1, (ts - st.last) / 1000); st.last = ts;
+  const X = domainX();
+  st.cur += (X - 1) / 6 * st.speed * dt;          // varredura completa em ~6 s no 1×
+  if(st.cur >= X){ st.cur = X; stopAnim(); st.inSweep = false; update(); return; }
+  update();
+  st.raf = requestAnimationFrame(tick);
+}
+function update(){
+  const p = st.p; if(!p || !$('viz')) return;
+  const shown = Math.max(1, Math.round(st.cur));
+  $('nval').textContent = 'n = ' + fmt(shown);
+  $('opsval').textContent = fmt(opsFor(p.type, shown));
+  $('eqsub').innerHTML = 'Com o n atual: ' + subFor(p.type, shown, null);
+  const sl = $('nslider'); if(sl) sl.value = Math.min(shown, p.max);
+  if(shown !== st.shown){ st.shown = shown; $('viz').innerHTML = renderViz(p, shown); }
+  drawChart();
+}
+
+/* ---------- gráfico ---------- */
+function drawChart(){
+  const p = st.p, cv = $('chart'); if(!p || !cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = 260;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const css = getComputedStyle(document.documentElement);
+  const cText = css.getPropertyValue('--text').trim(), cMuted = css.getPropertyValue('--muted').trim(), cBorder = css.getPropertyValue('--border').trim();
+  const L=58, R=16, T=16, B=36, pw=W-L-R, ph=H-T-B;
+  const X = domainX();
+  const yf = v => st.logY ? Math.log10(Math.max(1,v)) : v;
+  let ymax = yf(opsFor(p.type, X));
+  st.tests.forEach(t => { ymax = Math.max(ymax, yf(t.ops)); });
+  if(!(ymax > 0)) ymax = 1;
+  ymax *= 1.06;
+  const sx = x => L + (x-1)/(X-1)*pw;
+  const sy = v => T + ph - yf(v)/ymax*ph;
+
+  g.font = '11px system-ui,sans-serif'; g.lineWidth = 1;
+  // eixo Y
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  const ticks = [];
+  if(st.logY){ const step = Math.max(1, Math.ceil(ymax/5)); for(let k=0;k<=ymax;k+=step) ticks.push([k, '10^'+k]); }
+  else { for(let i=0;i<=4;i++){ const v = ymax*i/4; ticks.push([v, fmtShort(v)]); } }
+  ticks.forEach(([yv,label]) => {
+    const y = T + ph - yv/ymax*ph;
+    g.strokeStyle = cBorder; g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke();
+    g.fillStyle = cMuted; g.fillText(label, L-6, y);
+  });
+  // eixo X
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for(let i=0;i<=4;i++){
+    const xv = 1 + (X-1)*i/4, x = sx(xv);
+    g.strokeStyle = cBorder; g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+ph); g.stroke();
+    g.fillStyle = cMuted; g.fillText(fmtShort(Math.round(xv)), x, T+ph+6);
+  }
+  g.fillStyle = cMuted; g.textAlign = 'right'; g.fillText('n (tamanho da entrada)', W-R, H-14);
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('operações' + (st.logY ? ' (log)' : ''), L+4, 2);
+
+  // pontos da curva
+  const S = Math.min(200, Math.ceil(X)), pts = []; let lastx = -1;
+  for(let i=0;i<=S;i++){
+    const x = Math.round(1 + (X-1)*i/S);
+    if(x === lastx) continue; lastx = x;
+    pts.push([x, opsFor(p.type, x)]);
+  }
+  // curva completa (tracejada, fraca)
+  g.save(); g.setLineDash([4,4]); g.globalAlpha = .45; g.strokeStyle = p.color; g.lineWidth = 2; g.beginPath();
+  pts.forEach(([x,o],i) => i ? g.lineTo(sx(x),sy(o)) : g.moveTo(sx(x),sy(o))); g.stroke(); g.restore();
+  // trecho já percorrido (sólido)
+  const cur = Math.min(Math.max(st.cur,1), X);
+  g.strokeStyle = p.color; g.lineWidth = 3; g.beginPath(); g.moveTo(sx(1), sy(pts[0][1]));
+  pts.forEach(([x,o]) => { if(x <= cur) g.lineTo(sx(x),sy(o)); });
+  const curOps = opsFor(p.type, Math.round(cur));
+  g.lineTo(sx(cur), sy(curOps)); g.stroke();
+  // pontos testados
+  g.font = '11px system-ui,sans-serif';
+  st.tests.forEach(t => {
+    const x = sx(t.n), y = sy(t.ops);
+    g.fillStyle = css.getPropertyValue('--panel').trim(); g.strokeStyle = cText; g.lineWidth = 2;
+    g.beginPath(); g.arc(x,y,5,0,Math.PI*2); g.fill(); g.stroke();
+    g.fillStyle = cText; g.textAlign = x > W-R-60 ? 'right' : 'left'; g.textBaseline = 'bottom';
+    g.fillText('n=' + fmtShort(t.n), x + (x > W-R-60 ? -8 : 8), y - 4);
+  });
+  // marcador atual
+  const mx = sx(cur), my = sy(curOps);
+  g.fillStyle = p.color; g.strokeStyle = cText; g.lineWidth = 2;
+  g.beginPath(); g.arc(mx,my,6,0,Math.PI*2); g.fill(); g.stroke();
+}
+
+/* ---------- gráfico dos exemplos (curvas / barras) ---------- */
+const st2 = {t:1, playing:false, raf:0, last:0, mode:'curves', logY:false};
+const PAL = ['#60a5fa','#f59e0b','#22c55e','#f472b6','#a78bfa','#2dd4bf','#f87171','#facc15'];
+function stopAnim2(){
+  st2.playing = false;
+  if(st2.raf) cancelAnimationFrame(st2.raf);
+  st2.raf = 0;
+  const b = $('play2'); if(b) b.textContent = '▶ Play';
+}
+function startChart2(fromStart){
+  stopAnim2();
+  if(fromStart || st2.t >= 1) st2.t = 0;
+  if(!$('play2')) return;
+  st2.playing = true; st2.last = 0;
+  $('play2').textContent = '⏸ Pause';
+  st2.raf = requestAnimationFrame(tick2);
+}
+function togglePlay2(){ if(st2.playing) stopAnim2(); else startChart2(false); }
+function tick2(ts){
+  if(!st2.playing) return;
+  if(!st2.last) st2.last = ts;
+  const dt = Math.min(0.1, (ts - st2.last) / 1000); st2.last = ts;
+  st2.t += dt * st.speed / 4;                 // ~4 s no 1×
+  if(st2.t >= 1){ st2.t = 1; stopAnim2(); drawChart2(); return; }
+  drawChart2();
+  st2.raf = requestAnimationFrame(tick2);
+}
+function testLabel(t){ return 'n=' + fmtShort(t.n) + (t.m != null ? '/' + fmtShort(t.m) : ''); }
+function opsAt(p, tt, k){
+  return opsFor(p.type, k, tt.m == null ? null : Math.max(1, Math.round(tt.m * k / tt.n)));
+}
+function drawChart2(){
+  const p = st.p, cv = $('chart2'); if(!p || !cv) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 280;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const css = getComputedStyle(document.documentElement);
+  const cText = css.getPropertyValue('--text').trim(), cMuted = css.getPropertyValue('--muted').trim(), cBorder = css.getPropertyValue('--border').trim();
+  const tests = st.tests;
+  g.font = '11px system-ui,sans-serif';
+  if(!tests.length){
+    g.fillStyle = cMuted; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Digite valores acima e clique em Testar para gerar o gráfico.', W/2, H/2); return;
+  }
+  const curves = st2.mode === 'curves';
+  const L = 58, R = 16, T = curves ? 46 : 24, B = curves ? 36 : 44, pw = W-L-R, ph = H-T-B;
+  const yf = v => st2.logY ? Math.log10(Math.max(1,v)) : v;
+  let ymax = Math.max(...tests.map(t => yf(t.ops))); if(!(ymax > 0)) ymax = 1; ymax *= 1.12;
+  const t = st2.t, e = 1 - Math.pow(1-t, 3);
+  const sy = v => T + ph - yf(v)/ymax*ph;
+
+  // eixo Y
+  g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+  const ticks = [];
+  if(st2.logY){ const step = Math.max(1, Math.ceil(ymax/5)); for(let k=0;k<=ymax;k+=step) ticks.push([k,'10^'+k]); }
+  else { for(let i=0;i<=4;i++){ const v = ymax*i/4; ticks.push([v, fmtShort(v)]); } }
+  ticks.forEach(([yv,label]) => {
+    const y = T + ph - yv/ymax*ph;
+    g.strokeStyle = cBorder; g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke();
+    g.fillStyle = cMuted; g.fillText(label, L-6, y);
+  });
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = cMuted;
+  g.fillText('operações' + (st2.logY ? ' (log)' : ''), L+4, T-14 < 2 ? 2 : (curves ? 28 : 6));
+
+  if(curves){
+    const X = Math.max(2, ...tests.map(x => x.n));
+    const sx = x => L + (x-1)/(X-1)*pw;
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for(let i=0;i<=4;i++){
+      const xv = 1 + (X-1)*i/4, x = sx(xv);
+      g.strokeStyle = cBorder; g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+ph); g.stroke();
+      g.fillStyle = cMuted; g.fillText(fmtShort(Math.round(xv)), x, T+ph+6);
+    }
+    g.textAlign = 'right'; g.fillText('n (tamanho da entrada)', W-R, H-14);
+    const xcur = 1 + t*(X-1);
+    tests.forEach((tt,i) => {
+      const col = PAL[i % PAL.length];
+      const end = Math.min(tt.n, xcur);
+      const S = Math.max(1, Math.min(150, Math.ceil(end)));
+      g.strokeStyle = col; g.lineWidth = 3; g.beginPath();
+      for(let j=0;j<=S;j++){
+        const k = 1 + (end-1)*j/S, o = opsAt(p, tt, Math.max(1, Math.round(k)));
+        j ? g.lineTo(sx(k), sy(o)) : g.moveTo(sx(k), sy(o));
+      }
+      g.stroke();
+      const o = opsAt(p, tt, Math.max(1, Math.round(end)));
+      g.fillStyle = col; g.strokeStyle = cText; g.lineWidth = 2;
+      g.beginPath(); g.arc(sx(end), sy(o), 5, 0, Math.PI*2); g.fill(); g.stroke();
+    });
+    // legenda
+    let lx = L, ly = 6;
+    g.textAlign = 'left'; g.textBaseline = 'top';
+    tests.forEach((tt,i) => {
+      const lab = testLabel(tt), w = g.measureText(lab).width + 24;
+      if(lx + w > W - R){ lx = L; ly += 14; }
+      g.fillStyle = PAL[i % PAL.length]; g.fillRect(lx, ly+1, 10, 10);
+      g.fillStyle = cText; g.fillText(lab, lx+15, ly);
+      lx += w;
+    });
+  } else {
+    const k = tests.length, slot = pw / k, bw = Math.min(80, slot*0.6);
+    g.strokeStyle = cBorder; g.beginPath(); g.moveTo(L,T+ph); g.lineTo(W-R,T+ph); g.stroke();
+    tests.forEach((tt,i) => {
+      const cx = L + slot*(i+0.5), col = PAL[i % PAL.length];
+      let h = yf(tt.ops)/ymax*ph*e;
+      if(tt.ops >= 1 && e > 0) h = Math.max(h, 3*e);
+      g.fillStyle = col; g.fillRect(cx-bw/2, T+ph-h, bw, h);
+      g.fillStyle = cText; g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.fillText(fmtShort(Math.round(tt.ops*e)), cx, T+ph-h-3);
+      g.fillStyle = cMuted; g.textBaseline = 'top';
+      g.fillText(testLabel(tt), cx, T+ph+8);
+    });
+  }
+}
+
+/* ---------- tabela geral ---------- */
+function renderTable(){
+  stopAnim(); stopAnim2(); st.p = null;
+  let rows = patterns.map(p => `
+    <tr>
+      <td><a href="#${p.id}"><span class="pill" style="background:${p.color}">${p.bigO}</span></a></td>
+      <td><a href="#${p.id}">${p.name}</a><div class="sub">${p.note}</div></td>
+      <td class="eqcell">T(n) = ${p.closed}</td>
+      <td><pre>${esc(p.code)}</pre></td>
+      <td>${p.apps}</td>
+      <td>${fmt(opsFor(p.type,10))}</td>
+      <td>${fmt(opsFor(p.type,20))}</td>
+    </tr>`).join('');
+  $('main').innerHTML = `
+  <div class="card">
+    <h2>Tabela geral de Big-O</h2>
+    <div class="desc">Da mais rápida (em cima) para a mais lenta (embaixo). Clique em uma notação para abrir a animação, o gráfico e o campo de testes dela.</div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Notação</th><th>Nome</th><th>Equação</th><th>Pseudo-código</th><th>Área de aplicação</th><th>Operações<br>(n = 10)</th><th>Operações<br>(n = 20)</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="note">Em O(n + m), a tabela usa m = n. Valores muito grandes aparecem em notação científica (ex.: 2,43×10^18).</div>
+  </div>`;
+}
+
+/* ---------- roteamento ---------- */
+function applyHash(){
+  const h = location.hash.replace('#','');
+  const p = patterns.find(x => x.id === h);
+  if(!p){ setActive('tabela'); renderTable(); return; }   // início do applet = tabela geral
+  setActive(p.id); renderPattern(p);
+}
+buildNav();
+window.addEventListener('hashchange', applyHash);
+window.addEventListener('resize', () => { drawChart(); drawChart2(); });
+applyHash();
+</script>
+</body>
+</html>
